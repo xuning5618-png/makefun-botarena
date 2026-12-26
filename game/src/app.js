@@ -22,11 +22,29 @@
       o.start(); o.stop(audio.currentTime + dur);
     } catch (e) { /* audio is decoration */ }
   }
+  function sweep(from, to, dur, gain) {
+    if (!soundOn) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(from, audio.currentTime);
+      o.frequency.exponentialRampToValueAtTime(to, audio.currentTime + dur);
+      g.gain.setValueAtTime(gain || 0.045, audio.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + dur);
+      o.connect(g).connect(audio.destination);
+      o.start(); o.stop(audio.currentTime + dur);
+    } catch (e) { /* audio is decoration */ }
+  }
   const sfx = {
-    reveal: () => { tone(660, 0.12, 'triangle'); setTimeout(() => tone(880, 0.14, 'triangle'), 70); },
-    win: () => tone(1175, 0.2, 'sine', 0.07),
-    dead: () => tone(196, 0.25, 'sawtooth', 0.03),
-    click: () => tone(440, 0.05, 'square', 0.02),
+    reveal: () => { sweep(420, 1240, 0.22, 0.04);
+      [660, 880, 1320].forEach((f, i) => setTimeout(() => tone(f, 0.16, 'triangle', 0.05), i * 65)); },
+    win: () => [784, 988, 1175, 1568].forEach((f, i) =>
+      setTimeout(() => tone(f, 0.34, 'sine', 0.055), i * 70)),
+    dead: () => { tone(196, 0.28, 'sawtooth', 0.028); setTimeout(() => tone(147, 0.34, 'sawtooth', 0.024), 110); },
+    click: () => tone(520, 0.05, 'triangle', 0.025),
+    fanfare: () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) =>
+      setTimeout(() => tone(f, 0.42, 'triangle', 0.06), i * 130)),
   };
   $('soundBtn').onclick = () => {
     soundOn = !soundOn;
@@ -62,20 +80,65 @@
     });
     return [a, b];
   }
+  // Each bot gets a robot portrait: same chassis, signature antenna,
+  // eyes and accessory per strategy, in the bot's neon colour.
+  const AVATAR_ART = {
+    sprint:      { ant: '<path d="M50 16 L62 4 L58 17 Z"/>', eyes: 'visor', acc: '<path d="M18 62 L4 56 M18 70 L6 68" stroke-width="4"/>' },
+    marge:       { ant: '<circle cx="50" cy="9" r="6"/>', eyes: 'round', acc: '<path d="M78 58 l10 -8 M78 66 l11 -3" stroke-width="4"/>' },
+    taktik:      { ant: '<rect x="44" y="3" width="12" height="12" rx="3"/>', eyes: 'visor', acc: '<circle cx="82" cy="66" r="8" fill="none" stroke-width="4"/>' },
+    zufall:      { ant: '<path d="M50 17 q-12 -8 -4 -14 q7 -5 10 2 q3 8 -6 12Z"/>', eyes: 'spiral', acc: '<text x="80" y="72" font-size="19" font-weight="900" stroke="none">?</text>' },
+    sniper:      { ant: '<path d="M50 17 V5 M42 9 h16" stroke-width="4"/>', eyes: 'scope', acc: '<circle cx="82" cy="64" r="9" fill="none" stroke-width="3.5"/><path d="M82 52 v6 M82 70 v6 M70 64 h6 M88 64 h6" stroke-width="3.5"/>' },
+    guardian:    { ant: '<path d="M38 14 h24 l-4 7 H42 Z"/>', eyes: 'round', acc: '<path d="M80 52 l11 4 v10 c0 8 -5 12 -11 15 c-6 -3 -11 -7 -11 -15 V56 Z" fill-opacity=".35"/>' },
+    opportunist: { ant: '<path d="M50 17 l9 -11 M50 17 L41 6" stroke-width="4"/>', eyes: 'wink', acc: '<circle cx="81" cy="65" r="8"/><text x="81" y="70" font-size="12" font-weight="900" text-anchor="middle" fill="#10142b" stroke="none">$</text>' },
+    tempo:       { ant: '<path d="M44 15 a8 8 0 1 1 12 0" fill="none" stroke-width="4"/>', eyes: 'round', acc: '<circle cx="81" cy="65" r="9" fill="none" stroke-width="4"/><path d="M81 59 v6 l5 3" fill="none" stroke-width="3.5"/>' },
+  };
+  function botAvatar(def) {
+    const c = def.color, art = AVATAR_ART[def.id] || AVATAR_ART.sprint;
+    const eyes = art.eyes === 'visor'
+      ? '<rect x="31" y="42" width="38" height="13" rx="6.5" fill="#0a0e2c"/><rect x="36" y="46.5" width="12" height="4.5" rx="2.2" fill="' + c + '"/><rect x="53" y="46.5" width="12" height="4.5" rx="2.2" fill="' + c + '"/>'
+      : art.eyes === 'scope'
+      ? '<circle cx="40" cy="48" r="6" fill="#0a0e2c"/><circle cx="40" cy="48" r="2.8" fill="' + c + '"/><circle cx="61" cy="48" r="8.5" fill="none" stroke="' + c + '" stroke-width="3"/><circle cx="61" cy="48" r="3" fill="' + c + '"/>'
+      : art.eyes === 'spiral'
+      ? '<path d="M34 48 a6 6 0 1 1 6 6 a4 4 0 1 0 -4 -4" fill="none" stroke="#0a0e2c" stroke-width="3"/><circle cx="62" cy="48" r="5.5" fill="#0a0e2c"/><circle cx="63.6" cy="46.4" r="1.9" fill="#fff"/>'
+      : art.eyes === 'wink'
+      ? '<path d="M33 48 h13" stroke="#0a0e2c" stroke-width="4" stroke-linecap="round"/><circle cx="61" cy="48" r="5.5" fill="#0a0e2c"/><circle cx="62.6" cy="46.4" r="1.9" fill="#fff"/>'
+      : '<circle cx="40" cy="48" r="5.5" fill="#0a0e2c"/><circle cx="60" cy="48" r="5.5" fill="#0a0e2c"/><circle cx="41.6" cy="46.4" r="1.9" fill="#fff"/><circle cx="61.6" cy="46.4" r="1.9" fill="#fff"/>';
+    return '<div class="bot-avatar" style="--botglow:' + c + '55"><div class="avatar-halo"></div>' +
+      '<svg viewBox="0 0 100 100" aria-hidden="true">' +
+      '<g fill="' + c + '" stroke="' + c + '" stroke-linecap="round" stroke-linejoin="round">' + art.ant + art.acc + '</g>' +
+      '<rect x="16" y="40" width="8" height="20" rx="4" fill="' + c + '" opacity=".75"/>' +
+      '<rect x="76" y="40" width="8" height="20" rx="4" fill="' + c + '" opacity=".75"/>' +
+      '<rect x="24" y="20" width="52" height="52" rx="16" fill="' + c + '"/>' +
+      '<rect x="24" y="20" width="52" height="52" rx="16" fill="url(#sheen)"/>' +
+      '<defs><linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="#ffffff" stop-opacity=".55"/>' +
+      '<stop offset=".45" stop-color="#ffffff" stop-opacity="0"/>' +
+      '<stop offset="1" stop-color="#000000" stop-opacity=".28"/></linearGradient></defs>' +
+      eyes +
+      '<rect x="41" y="61" width="18" height="4.6" rx="2.3" fill="#0a0e2c" opacity=".8"/>' +
+      '<path d="M36 78 h28 l5 14 H31 Z" fill="' + c + '" opacity=".88"/>' +
+      '<circle cx="50" cy="85" r="4" fill="#fff3d6"/></svg></div>';
+  }
   function botCardHtml(botDef, seatLabel, priority, bid, revealed, isWinner,
-                       score, capacity, wins) {
+                       score, capacity, wins, profit) {
     const bidHtml = !revealed
-      ? '<div class="envelope" title="Sealed bid">&#9993;</div><div class="bid-label">sealed bid</div>'
+      ? '<div class="envelope-wrap"><div class="envelope" title="Sealed bid"><div class="seal">&#10022;</div></div>' +
+        '<div class="bid-label">sealed bid</div></div>'
       : bid === null
-        ? '<div class="envelope revealed pass">PASS</div><div class="bid-label">no bid</div>'
-        : '<div class="envelope revealed">' + bid + '</div><div class="bid-label">bid</div>';
-    return '<div class="bot-glyph" style="background:' + botDef.color + '">' + botDef.glyph + '</div>' +
-      '<div class="bot-name">' + esc(botDef.name) + '</div>' +
+        ? '<div class="envelope-wrap"><div class="envelope revealed pass"><div class="bid-num">PASS</div></div>' +
+          '<div class="bid-label">no bid</div></div>'
+        : '<div class="envelope-wrap">' +
+          (isWinner && profit ? '<div class="profit-chip">+' + profit + ' profit</div>' : '') +
+          '<div class="envelope revealed"><div class="bid-num">' + bid + '</div></div>' +
+          '<div class="bid-label">' + (isWinner ? 'winning bid' : 'bid') + '</div></div>';
+    return (isWinner ? '<div class="crown" title="Wins this order">&#128081;</div>' : '') +
+      botAvatar(botDef) +
+      '<div class="bot-name" style="color:' + botDef.color + '">' + esc(botDef.name) + '</div>' +
       '<div class="bot-tag">' + esc(botDef.tagline) + '</div>' +
       '<span class="seat-tag' + (priority ? ' priority' : '') + '">' + seatLabel +
-        (priority ? ' &middot; tie priority' : '') + '</span>' + bidHtml +
-      '<div class="score-line"><span>score <b>' + score + '</b></span>' +
-      '<span>orders won <b>' + wins + '</b></span></div>' +
+        (priority ? ' &middot; ties win' : '') + '</span>' + bidHtml +
+      '<div class="score-line"><span>score<b>' + score + '</b></span>' +
+      '<span>orders won<b>' + wins + '</b></span></div>' +
       '<div class="cap-bar"><div class="cap-fill" style="width:' +
         Math.round(capacity / BA.START_CAPACITY * 100) + '%;background:' + botDef.color + '"></div></div>' +
       '<div class="cap-text">capacity ' + capacity + ' / ' + BA.START_CAPACITY + '</div>';
@@ -86,12 +149,20 @@
         '<div class="crates"></div><div class="order-nums"><div>ceiling<b>—</b></div>' +
         '<div>cost<b>—</b></div></div>';
     }
+    const surplus = order.ceiling - order.cost;
+    const rich = Math.max(4, Math.min(100, Math.round(surplus / 16 * 100)));
+    let crates = '';
+    for (let i = 0; i < order.size; i++)
+      crates += '<div class="crate" style="animation-delay:' + (i * 70) + 'ms"></div>';
     return '<div class="order-title">' + label + '</div>' +
       '<div class="order-size">' + order.size + '<small> capacity</small></div>' +
-      '<div class="crates">' + '▦'.repeat(order.size) + '</div>' +
+      '<div class="crates">' + crates + '</div>' +
       '<div class="order-nums"><div>ceiling<b>' + order.ceiling + '</b></div>' +
       '<div>cost<b>' + order.cost + '</b></div>' +
-      '<div>surplus<b>' + (order.ceiling - order.cost) + '</b></div></div>';
+      '<div>surplus<b>' + surplus + '</b></div></div>' +
+      '<div class="surplus-meter"><div class="sm-label"><span>margin on the table</span><span>' +
+      (surplus >= 10 ? 'fat' : surplus >= 5 ? 'fair' : surplus > 0 ? 'thin' : 'dead') +
+      '</span></div><div class="sm-track"><div class="sm-fill" style="width:' + rich + '%"></div></div></div>';
   }
 
   function makePlayer(prefix) {
@@ -107,6 +178,37 @@
   const arena = makePlayer('arena');
   const replay = makePlayer('replay');
 
+  function burstSparks(el, color) {
+    for (let i = 0; i < 16; i++) {
+      const sp = document.createElement('span');
+      sp.className = 'spark';
+      const ang = Math.random() * Math.PI * 2, dist = 60 + Math.random() * 110;
+      sp.style.left = (38 + Math.random() * 24) + '%';
+      sp.style.top = (30 + Math.random() * 22) + '%';
+      sp.style.background = i % 3 ? color : '#ffd166';
+      sp.style.boxShadow = '0 0 12px ' + sp.style.background;
+      sp.style.setProperty('--dx', Math.cos(ang) * dist + 'px');
+      sp.style.setProperty('--dy', (Math.sin(ang) * dist - 46) + 'px');
+      el.appendChild(sp);
+      setTimeout(() => sp.remove(), 950);
+    }
+  }
+  function renderScoreRibbon(p, totals) {
+    const pre = p.prefix === 'arena' ? 'sr' : 'repSr';
+    const sideA = $(pre + 'SideA'), sideB = $(pre + 'SideB');
+    if (!sideA || !sideB) return;
+    const defA = BA.botById(p.log.bots[0].id), defB = BA.botById(p.log.bots[1].id);
+    sideA.innerHTML = '<span style="color:' + defA.color + '">' + esc(defA.name) +
+      '</span><span class="sr-score" style="color:' + defA.color + '">' + totals[0] + '</span>';
+    sideB.innerHTML = '<span style="color:' + defB.color + '">' + esc(defB.name) +
+      '</span><span class="sr-score" style="color:' + defB.color + '">' + totals[1] + '</span>';
+    const sum = Math.max(1, totals[0] + totals[1]);
+    const fillA = $(pre + 'FillA'), fillB = $(pre + 'FillB');
+    fillA.style.width = (totals[0] / sum * 100) + '%';
+    fillA.style.background = 'linear-gradient(90deg,' + defA.color + '88,' + defA.color + ')';
+    fillB.style.width = (totals[1] / sum * 100) + '%';
+    fillB.style.background = 'linear-gradient(90deg,' + defB.color + ',' + defB.color + '88)';
+  }
   function renderPlayer(p) {
     const log = p.log; if (!log) return;
     const flat = flatEvents(log);
@@ -129,11 +231,16 @@
     [0, 1].forEach(seat => {
       const def = BA.botById(seatBots[seat].id);
       const el = seat === 0 ? p.els.cardA : p.els.cardB;
+      const won = !!(ev && ev.winner === seat);
+      el.style.setProperty('--botglow', def.color + '66');
       el.innerHTML = botCardHtml(def, 'Seat ' + (seat + 1), seat === 0,
-        ev ? ev.bids[seat] : null, !!ev, ev && ev.winner === seat,
-        totalOf(seatBots[seat]), cap[seat], wins[seat]);
-      el.classList.toggle('winner', !!(ev && ev.winner === seat));
+        ev ? ev.bids[seat] : null, !!ev, won,
+        totalOf(seatBots[seat]), cap[seat], wins[seat], won ? ev.profit : 0);
+      el.classList.toggle('winner', won);
+      el.classList.toggle('loser', !!(ev && ev.winner >= 0 && !won));
+      if (won && p.justRevealed) burstSparks(el, def.color);
     });
+    renderScoreRibbon(p, totals);
     const orderShown = ev || (next && next.leg.leg === legNo ? next.ev : null);
     p.els.order.innerHTML = orderCardHtml(orderShown,
       ev ? 'Order ' + ev.n + ' of 30' : 'Up next');
@@ -161,7 +268,7 @@
       const aSeat = leg.leg === 1 ? 0 : 1;
       const cls = e.winner < 0 ? '' : (e.winner === aSeat ? 'win-a' : 'win-b');
       const who = e.winner < 0 ? 'nobody'
-        : esc(log.bots[e.winner === aSeat ? 0 : 1].name) + ' +' + e.profit;
+        : esc(log.bots[e.winner === aSeat ? 0 : 1].name) + ' <span class="profit">+' + e.profit + '</span>';
       return '<button class="log-row' + (i === pos - 1 ? ' now' : '') +
         '" data-pos="' + (i + 1) + '"><b>L' + leg.leg + ' #' + e.n + '</b> ' +
         'size ' + e.size + ' ceil ' + e.ceiling + ' · bids ' +
@@ -183,13 +290,16 @@
   function stepPlayer(p, delta, silent) {
     const before = p.pos;
     p.pos = Math.max(0, Math.min(60, p.pos + delta));
+    p.justRevealed = delta > 0 && p.pos !== before;
     if (p.pos !== before && !silent) {
       const flat = flatEvents(p.log);
       const ev = delta > 0 ? flat[p.pos - 1].ev : null;
       if (ev) { sfx.reveal(); if (ev.winner < 0) sfx.dead(); else sfx.win(); }
       else sfx.click();
+      if (p.pos === 60 && p.log.winner >= 0) setTimeout(sfx.fanfare, 260);
     }
     renderPlayer(p);
+    p.justRevealed = false;
   }
   function togglePlay(p, intervalMs) {
     if (p.timer) { stopPlayer(p); return; }
@@ -282,13 +392,26 @@
     ctx.fillStyle = '#ffc95e'; ctx.fillText('seats swap', x(30) + 6, 18);
     series.forEach((s, k) => {
       const color = BA.botById(log.bots[k].id).color;
-      ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.beginPath();
-      s.slice(0, arena.pos + 1).forEach((v, i) => i ? ctx.lineTo(x(i), y(v)) : ctx.moveTo(x(i), y(v)));
-      ctx.stroke();
+      const pts = s.slice(0, arena.pos + 1);
+      if (pts.length > 1) {
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, color + '55'); grad.addColorStop(1, color + '00');
+        ctx.fillStyle = grad; ctx.beginPath();
+        pts.forEach((v, i) => i ? ctx.lineTo(x(i), y(v)) : ctx.moveTo(x(i), y(v)));
+        ctx.lineTo(x(arena.pos), H - pad); ctx.lineTo(x(0), H - pad); ctx.closePath(); ctx.fill();
+      }
+      ctx.save();
+      ctx.shadowColor = color; ctx.shadowBlur = 11;
+      ctx.strokeStyle = color; ctx.lineWidth = 3.4; ctx.lineJoin = 'round'; ctx.beginPath();
+      pts.forEach((v, i) => i ? ctx.lineTo(x(i), y(v)) : ctx.moveTo(x(i), y(v)));
+      ctx.stroke(); ctx.restore();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(x(arena.pos), y(s[arena.pos]), 6.5, 0, 7); ctx.fill();
       ctx.fillStyle = color;
-      ctx.beginPath(); ctx.arc(x(arena.pos), y(s[arena.pos]), 5, 0, 7); ctx.fill();
-      ctx.font = 'bold 15px sans-serif';
-      ctx.fillText(log.bots[k].name + ' ' + s[arena.pos], x(arena.pos) + 10, y(s[arena.pos]) - 8);
+      ctx.beginPath(); ctx.arc(x(arena.pos), y(s[arena.pos]), 4.2, 0, 7); ctx.fill();
+      ctx.font = '900 15px sans-serif';
+      ctx.fillText(log.bots[k].name + ' ' + s[arena.pos],
+        Math.min(x(arena.pos) + 11, W - 118), Math.max(16, y(s[arena.pos]) - 9));
     });
     $('chartLegend').textContent = '— ' + log.bots[0].name + ' vs ' + log.bots[1].name +
       ' · final ' + log.totals[0] + '–' + log.totals[1];
@@ -321,17 +444,33 @@
     const maxPts = Math.max(...league.standings.map(r => r.points), 1);
     $('leagueMeta').textContent = 'Seed "' + seed + '" · ' + league.duels.length +
       ' duels (each pair, both seat orders, 3 seeds) · 3 points per win, 1 per draw.';
+    const medals = ['\u{1F947}', '\u{1F948}', '\u{1F949}'];
+    const podiumOrder = [1, 0, 2];
+    $('podium').innerHTML = '<div class="podium">' + podiumOrder.map(rank => {
+      const r = league.standings[rank]; if (!r) return '<div></div>';
+      const def = BA.botById(r.id || r.name.toLowerCase());
+      return '<div class="podium-card' + (rank === 0 ? ' first' : '') +
+        '" style="--botglow:' + r.color + '66;animation-delay:' + (rank * 130) + 'ms">' +
+        '<div class="medal">' + medals[rank] + '</div>' + botAvatar(def) +
+        '<div class="podium-name" style="color:' + r.color + '">' + esc(r.name) + '</div>' +
+        '<div class="podium-pts"><b>' + r.points + '</b> pts &middot; ' + r.wins + 'W ' +
+        r.draws + 'D ' + r.losses + 'L</div>' +
+        '<div class="podium-base">' + (rank === 0 ? 'Champion' : 'Rank ' + (rank + 1)) + '</div></div>';
+    }).join('') + '</div>';
     $('leagueTable').innerHTML =
       '<table class="league"><tr><th>#</th><th>Bot</th><th>Points</th><th></th>' +
       '<th>W</th><th>D</th><th>L</th><th>Avg score</th><th>Orders won</th></tr>' +
       league.standings.map((r, i) =>
         '<tr><td><span class="rank-badge">' + (i + 1) + '</span></td>' +
-        '<td><div class="bot-cell"><span class="bot-chip" style="background:' + r.color + '">' +
-          r.glyph + '</span>' + esc(r.name) + '</div></td>' +
+        '<td><div class="bot-cell">' + botAvatar(BA.botById(r.id || r.name.toLowerCase())) +
+          '<span style="color:' + r.color + '">' + esc(r.name) + '</span></div></td>' +
         '<td><b>' + r.points + '</b></td>' +
         '<td><div class="pts-bar"><div class="pts-fill" style="width:' +
-          Math.round(r.points / maxPts * 100) + '%;background:' + r.color + '"></div></div></td>' +
-        '<td>' + r.wins + '</td><td>' + r.draws + '</td><td>' + r.losses + '</td>' +
+          Math.round(r.points / maxPts * 100) + '%;background:' + r.color +
+          ';animation-delay:' + (i * 70) + 'ms"></div></div></td>' +
+        '<td class="wdl"><span class="w">' + r.wins + '</span></td>' +
+        '<td class="wdl"><span class="d">' + r.draws + '</span></td>' +
+        '<td class="wdl"><span class="l">' + r.losses + '</span></td>' +
         '<td>' + r.avgScore.toFixed(1) + '</td><td>' + r.ordersWon + '</td></tr>').join('') +
       '</table>';
     return league;
@@ -349,8 +488,9 @@
     const r = BA.compareVersions(botId, $('cmpVerX').value, $('cmpVerY').value, opps, seeds);
     const name = BA.botById(botId).name;
     const card = (ver, total, wins, draws, better) =>
-      '<div class="cmp-card' + (better ? ' better' : '') + '"><h3>' + esc(name) +
-      ' v' + ver + '</h3><div class="big">' + total + '</div>' +
+      '<div class="cmp-card' + (better ? ' better' : '') + '" style="--botglow:' +
+      BA.botById(botId).color + '55"><span class="ver-tag">v' + ver + '</span><h3>' +
+      esc(name) + ' v' + ver + (better ? ' \u{1F451}' : '') + '</h3><div class="big">' + total + '</div>' +
       '<p>total points over ' + r.duels + ' duels · ' + wins + ' wins, ' + draws +
       ' draws, ' + (r.duels - wins - draws) + ' losses</p></div>';
     const delta = r.totalY - r.totalX;

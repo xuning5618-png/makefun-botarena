@@ -6,7 +6,9 @@
 
 A complete, offline browser arena where autonomous bot strategies duel
 over sealed-bid delivery orders. Watch a duel order by order as sealed
-envelopes flip, replay any finished duel from its seed alone with a
+envelopes flip under the arena spotlights — robot portraits for all
+eight strategies, a tug-of-war score ribbon, profit chips and a
+championship podium for the league — replay any finished duel from its seed alone with a
 hash-verified log, run an eight-bot round-robin league, and compare two
 versions of your own bot on identical tasks.
 

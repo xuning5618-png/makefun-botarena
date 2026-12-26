@@ -7,12 +7,13 @@
 <link rel="stylesheet" href="src/style.css">
 </head>
 <body>
+<div class="bg-fx"></div><div class="floor-grid"></div>
 <header class="topbar">
   <div class="brand">
-    <div class="brand-mark">BA</div>
+    <div class="brand-mark"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="9" y="15" width="30" height="24" rx="7" fill="#2a1702"/><circle cx="18.5" cy="26" r="3.4" fill="#ffd166"/><circle cx="29.5" cy="26" r="3.4" fill="#ffd166"/><rect x="18" y="33" width="12" height="3" rx="1.5" fill="#ffd166"/><path d="M24 15V8" stroke="#2a1702" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="6.5" r="3.4" fill="#2a1702"/></svg></div>
     <div>
       <h1>BotArena <span>The Sealed Bid</span></h1>
-      <p>Autonomous bots duel over 30 sealed-bid delivery orders — twice, seats swapped. Every duel replays from its seed.</p>
+      <p>Autonomous bots duel over <b>30 sealed-bid delivery orders</b> — twice, seats swapped. Every duel replays from its seed, hash-verified.</p>
     </div>
   </div>
   <nav class="tabs" id="tabs">
@@ -30,7 +31,7 @@
 <section id="screen-arena" class="screen on">
   <div class="arena-grid">
     <aside class="panel controls">
-      <h2>Live duel</h2>
+      <div class="eyebrow">Championship ring</div><h2>Live duel</h2>
       <label>Bot A <select id="botA"></select></label>
       <label>Bot B <select id="botB"></select></label>
       <label>Seed <span class="seed-row"><input id="seedInput" value="arena-7">
@@ -69,6 +70,14 @@
           seed <b id="arenaSeed">arena-7</b> &middot; log hash <b id="arenaHash">…</b>
         </div>
       </div>
+      <div class="score-ribbon">
+        <div class="sr-names">
+          <div class="sr-side" id="srSideA"></div>
+          <div class="sr-vs">VS</div>
+          <div class="sr-side right" id="srSideB"></div>
+        </div>
+        <div class="sr-bar"><div class="sr-fill a" id="srFillA"></div><div class="sr-fill b" id="srFillB"></div></div>
+      </div>
       <div class="versus">
         <div class="bot-card" id="cardA"></div>
         <div class="order-card" id="orderCard"></div>
@@ -83,7 +92,7 @@
     </div>
 
     <aside class="panel logpanel">
-      <h2>Duel log</h2>
+      <div class="eyebrow">Every sealed bid</div><h2>Duel log</h2>
       <div id="logList" class="log-list"></div>
       <button id="openReplayBtn" class="ghost wide">Open this duel in Replay</button>
       <button id="exportBtn" class="ghost wide">Export log JSON</button>
@@ -95,7 +104,7 @@
 <section id="screen-replay" class="screen">
   <div class="replay-head panel">
     <div>
-      <h2>Replay a finished duel</h2>
+      <div class="eyebrow">Deterministic replay</div><h2>Replay a finished duel</h2>
       <p>Rebuilt from the seed alone — no stored state. Step through every order and read why it was won or lost.</p>
     </div>
     <div class="replay-form">
@@ -122,6 +131,14 @@
         </div>
       </div>
       <input id="repScrub" type="range" min="0" max="60" value="0" step="1">
+      <div class="score-ribbon">
+        <div class="sr-names">
+          <div class="sr-side" id="repSrSideA"></div>
+          <div class="sr-vs">VS</div>
+          <div class="sr-side right" id="repSrSideB"></div>
+        </div>
+        <div class="sr-bar"><div class="sr-fill a" id="repSrFillA"></div><div class="sr-fill b" id="repSrFillB"></div></div>
+      </div>
       <div class="versus">
         <div class="bot-card" id="repCardA"></div>
         <div class="order-card" id="repOrderCard"></div>
@@ -130,7 +147,7 @@
       <div id="repWhy" class="verdict why">Step forward to see why each order was won or lost.</div>
     </div>
     <aside class="panel logpanel">
-      <h2>Every order</h2>
+      <div class="eyebrow">Order by order</div><h2>Every order</h2>
       <div id="repLogList" class="log-list tall"></div>
     </aside>
   </div>
@@ -141,7 +158,7 @@
   <div class="panel">
     <div class="screen-head">
       <div>
-        <h2>Leaderboard — round-robin league</h2>
+        <div class="eyebrow">168 duels · 8 strategies</div><h2>Leaderboard — round-robin league</h2>
         <p id="leagueMeta">Every built-in bot meets every other, both seat orders, three seeds per pairing. 3 points per duel win, 1 per draw.</p>
       </div>
       <div class="replay-form">
@@ -149,6 +166,7 @@
         <button id="leagueBtn" class="primary">Run league</button>
       </div>
     </div>
+    <div id="podium"></div>
     <div id="leagueTable"></div>
     <p class="fineprint">Each duel is two legs of 30 orders with seats swapped, so a pairing here is 12 legs of evidence, not one lucky draw. Average score is points per duel.</p>
   </div>
@@ -159,7 +177,7 @@
   <div class="panel">
     <div class="screen-head">
       <div>
-        <h2>Version comparison</h2>
+        <div class="eyebrow">Same orders, new parameters</div><h2>Version comparison</h2>
         <p>Your bot, two versions, the same three opponents on the same seeds. Only the parameters change — the orders do not.</p>
       </div>
       <div class="replay-form">
@@ -180,9 +198,9 @@
 <section id="screen-developer" class="screen">
   <div class="dev-grid">
     <div class="panel">
-      <h2>Developer page</h2>
+      <div class="eyebrow">Build your own bot</div><h2>Developer page</h2>
       <p>A bot is one JavaScript function. It sees the order, the ceiling, its own remaining capacity and its own history — never the opponent's sealed bid — and returns an integer bid or <code>null</code> to pass.</p>
-      <pre class="code" id="ifaceCode"></pre>
+      <div class="code-window"><div class="cw-bar"><span class="cw-dot" style="background:#ff5f57"></span><span class="cw-dot" style="background:#febc2e"></span><span class="cw-dot" style="background:#28c840"></span>&nbsp; my-bot.js — the whole interface</div><pre class="code" id="ifaceCode"></pre></div>
       <h3 class="subhead">Try custom parameters</h3>
       <label>Base strategy <select id="devBot"></select></label>
       <div id="devParams"></div>
@@ -194,7 +212,7 @@
       <div id="devResult" class="verdict">Adjust a parameter, run the trial, watch the score move.</div>
     </div>
     <div class="panel">
-      <h2>Duel log export / import</h2>
+      <div class="eyebrow">Hash-verified JSON</div><h2>Duel log export / import</h2>
       <p>The full log — seed, orders, both legs, every bid, totals and hash — as JSON. Import replays the seed and verifies the hash before trusting a single number.</p>
       <textarea id="logJson" spellcheck="false" placeholder="Export a duel, or paste a duel log JSON here and import it."></textarea>
       <div class="replay-form">
@@ -228,7 +246,7 @@
   </div>
 </div>
 
-<footer>BotArena runs fully offline from these files. No network, no accounts, no real money — points, capacity and pride only.</footer>
+<footer><b>BotArena</b> runs fully offline from these files. No network, no accounts, no real money — points, capacity and pride only.</footer>
 
 <script src="src/bots.js"></script>
 <script src="src/duel-engine.js"></script>
